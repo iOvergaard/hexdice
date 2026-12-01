@@ -132,11 +132,12 @@ Vite and TypeScript, an SVG board and a plain DOM interface, with no runtime dep
 npm run check                # types and unit tests
 npm run sim -- --games 500   # computer-vs-computer games: crashes, skill gap and game length
 npm run e2e                  # browser tests on a desktop and a phone screen
+npm run perf                 # size, start-up time and board weight of the production build, against fixed limits
 npm run build                # production build in dist/
 npm run screenshots          # retake these screenshots from a seeded game (needs npm run dev)
 ```
 
-Every push to `main` that touches the game runs the tests, plays 2,000 simulated games and deploys to GitHub Pages.
+Every push to `main` that touches the game runs the tests, plays 2,000 simulated games, checks the production build against its performance limits and deploys to GitHub Pages. The limits are a size budget (50 kB of JavaScript and 10 kB of CSS, gzipped), a start-up budget (the board on screen within 1.5 seconds on a phone-sized screen with the processor slowed four times) and a cap on how heavy the board may get.
 
 - **Rules and design:** [docs/plan.md](docs/plan.md). Section 3 is the rule set, with the reasons and simulator numbers behind each rule.
 - **Changes:** [CHANGELOG.md](CHANGELOG.md), built from [Conventional Commits](https://www.conventionalcommits.org/) and shown in the game under What's new.

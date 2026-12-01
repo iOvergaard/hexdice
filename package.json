@@ -13,6 +13,7 @@
     "test": "vitest run",
     "check": "tsc && vitest run",
     "sim": "tsx scripts/sim.ts",
+    "perf": "tsx scripts/perf.ts",
     "pacing": "tsx scripts/pacing.ts",
     "icons": "tsx scripts/icons.ts",
     "changelog": "tsx scripts/changelog.ts",

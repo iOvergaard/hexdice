@@ -9,6 +9,7 @@ npm run dev                  # http://localhost:5180 (browser pane: .claude/laun
 npm run check                # tsc + Vitest             (gate 1)
 npm run sim -- --games 500   # headless AI vs AI + game length (gate 2; CI runs 2000)
 npm run e2e                  # Playwright desktop + phone (gate 3), own dev server on E2E_PORT (default 5190)
+npm run perf                 # size, start-up and board of the production build (gate 4); builds it itself, about 40 s
 npm run changelog            # add new player-facing commits to CHANGELOG.md (`-- --check`: fail if it's behind)
 npm run pacing               # seconds you wait between turns per speed; needs `npm run dev` running
 npm run icons                # regenerate the icons and link-preview image from public/favicon.svg
@@ -34,7 +35,7 @@ src/ui/       SVG board (board-view, terrain, units), roll strip, HUD, screens, 
 src/game/     controller (screen flow, turn flow, animation queue, busy lock, replay), save, sound, URL params, timing
 src/offline/  service worker, production builds only; the Vite plugin in scripts/offline.ts writes dist/sw.js
 src/changelog.ts  parse and write CHANGELOG.md (pure) · src/main.ts entry · src/debug.ts dev-only window.__hexdice
-scripts/      sim, stats (length limits), changelog, pacing, icons, offline
+scripts/      sim, stats (length limits), perf, perf-stats (performance limits), changelog, pacing, icons, offline
 tests/        unit (Vitest), e2e (Playwright), fixtures (state builders)
 ```
 
@@ -93,7 +94,7 @@ Balance metrics: Hard-vs-Easy and Normal-vs-Easy win rates (skill over luck), co
 | Change | Gates |
 |---|---|
 | Rules or AI | `check`, `sim`, short hands-on |
-| UI or flow | `check`, `e2e`, hands-on |
+| UI or flow | `check`, `e2e`, `perf`, hands-on |
 | Anything else | `check` at least |
 
 The simulation fails on:
@@ -102,6 +103,13 @@ The simulation fails on:
 - eight-player games running long: p90 over 28 rounds, p99 over 36, or more than 0.5% past 60 (`LENGTH_LIMITS` in `scripts/stats.ts`).
 
 Eight-player games are all Hard, the longest tables. Today's defaults give p90 22 and p99 33 on the CI seeds (31 before the shaken rule became the default), so p99 has three rounds of headroom. The limits were 26 and 33 until 20-11-2026 (#7).
+
+The performance gate (`npm run perf`, on every PR) builds the game as it ships and fails on (`PERF_LIMITS` in `scripts/perf-stats.ts`):
+- size: over 50 kB of JavaScript or 10 kB of CSS, gzipped, or over 450 kB for the offline cache (text gzipped, pictures as they are);
+- start-up: a seeded link on a 375×812 screen in headless Chromium with the CPU slowed 4x, median of five runs, taking over 1,500 ms from navigation to the board on screen, or holding the page for over 800 ms in one task;
+- the board: over 1,600 elements on the page after a whole eight-player game.
+
+On 30-11-2026 the build measured 39.0 kB and 7.0 kB, 351 kB, 258 ms and 192 ms on an M1 Pro, and 1,263 elements. The time limits are multiples, not margins: they catch a start-up that got several times slower. The run also prints, without limiting them, an 8 against 8 roll and a round of eight at Fast (frame times jitter too much on a shared machine to gate on) and what each new game from the title leaves in memory. It says nothing about a real phone's graphics chip, heat, Safari or the network: check those by hand on a phone.
 
 A hands-on report goes in `playtest/DD-MM-YYYY-<change>.md` with screenshots and every scenario marked verified, partly verified or not testable (with why). Bug reports carry the seed and the action log (`__hexdice.actions()`).
 
@@ -125,7 +133,7 @@ Commits follow Conventional Commits (`type(scope): subject`). `feat`, `rules`, `
 
 - `main` is the integration branch. Every task gets its own branch (`feat/…`, `fix/…`, `ci/…`, `proto/…`, or a session's worktree branch) and its own pull request to main.
 - Open the PR with `gh pr create` once the gates pass locally, with the Claude Code footer at the end of the body. Bind it to your session (`bind_pr`), so the app archives the session when the PR merges.
-- Every PR runs the three test jobs of `.github/workflows/deploy.yml` side by side: check and sim of 2,000 games; e2e on desktop; and e2e on phone. All three must pass before it merges (a ruleset on main). The merge to main runs them again next to the changelog job, then deploys to GitHub Pages, which writes the commit it came from to `/version.txt`.
+- Every PR runs the four test jobs of `.github/workflows/deploy.yml` side by side: check and sim of 2,000 games; e2e on desktop; e2e on phone; and performance. The first three must pass before it merges (a ruleset on main), and all four before it deploys. The merge to main runs them again next to the changelog job, then deploys to GitHub Pages, which writes the commit it came from to `/version.txt`.
 - Merge with a merge commit, `gh pr merge <n> --merge --subject "Merge <branch>: <summary>"`. Never squash or rebase, since the changelog reads main's merge commits.
 - On CI a failed browser test gets one retry. One that passes on the retry shows as flaky in the run's annotations: fix it, don't live with it.
 - Its `paths` filter skips pushes to main that only touch Markdown (`CHANGELOG.md` included), `LICENSE`, `docs/`, `playtest/`, `.claude/`, `.github/FUNDING.yml`, `.github/labels.json`, the Labels workflow or `.github/ISSUE_TEMPLATE/`. Add new non-game paths there. To deploy anyway, run the workflow by hand.
