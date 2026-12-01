@@ -22,9 +22,10 @@ export interface PerfMeasured {
 }
 
 /**
- * Set on 30-11-2026 (Jacob picked the size, start-up and board budgets over frame-time limits, which jitter on a shared
- * machine). The build then measured 39.0 kB of JavaScript and 7.0 kB of CSS gzipped, 351 kB for the offline cache, the
- * board on screen after 258 ms (253 to 270 over seven runs) with a longest task of 192 ms, and 1,263 elements.
+ * Set on 01-12-2026 (Jacob picked the size, start-up and board budgets over frame-time limits, which jitter on a shared
+ * machine). The day before, the build measured 39.0 kB of JavaScript and 7.0 kB of CSS gzipped, 351 kB for the offline cache, the
+ * board on screen after 258 ms (253 to 270 over seven runs) with a longest task of 192 ms, and 1,263 elements. On
+ * GitHub's runners the medians of five runs were 303 to 437 ms and 205 to 298 ms (01-12-2026).
  * The sizes leave room for about a quarter more game; the times are multiples, since CI machines are slower and uneven,
  * so they catch a start-up that got several times slower, not one that drifted by a tenth.
  */

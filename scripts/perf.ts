@@ -34,6 +34,7 @@ const CPU_SLOWDOWN = 4;
 const RUNS = 5;
 
 const kB = (bytes: number): string => `${(bytes / 1000).toFixed(1)} kB`;
+const longTasks = (n: number): string => `${n} long ${n === 1 ? 'task' : 'tasks'}`;
 const ms = (values: number[]): string => `${Math.round(median(values))} ms (${Math.round(Math.min(...values))} to ${Math.round(Math.max(...values))})`;
 
 /** Runs in the page before the game's own script. */
@@ -189,8 +190,8 @@ try {
   console.log(`Start-up (phone screen, CPU slowed ${CPU_SLOWDOWN}x, ${RUNS} runs): board painted after ${ms(painted)} (≤ ${PERF_LIMITS.maxBoardPaintedMs}), longest task ${ms(loadTasks)} (≤ ${PERF_LIMITS.maxLoadTaskMs})`);
   console.log(`Board: ${nodes} elements on the page after a game (≤ ${PERF_LIMITS.maxNodes})`);
   console.log(`Not limited: each new game from the title keeps ${Math.round((last.nodes - first.nodes) / GAMES)} more nodes and ${Math.round((last.listeners - first.listeners) / GAMES)} more listeners alive`);
-  console.log(`Not limited (CPU slowed ${CPU_SLOWDOWN}x): an 8 against 8 roll took ${Math.round(rollMs)} ms, worst frame ${Math.round(rolled.worstFrame)} ms, ${rolled.longTasks} long tasks`);
-  console.log(`Not limited (CPU slowed ${CPU_SLOWDOWN}x): a round of eight took ${(rounded.span / 1000).toFixed(1)} s, worst frame ${Math.round(rounded.worstFrame)} ms, ${rounded.longTasks} long tasks, page busy ${Math.round(busy * 100)}% of the time`);
+  console.log(`Not limited (CPU slowed ${CPU_SLOWDOWN}x): an 8 against 8 roll took ${Math.round(rollMs)} ms, worst frame ${Math.round(rolled.worstFrame)} ms, ${longTasks(rolled.longTasks)}`);
+  console.log(`Not limited (CPU slowed ${CPU_SLOWDOWN}x): a round of eight took ${(rounded.span / 1000).toFixed(1)} s, worst frame ${Math.round(rounded.worstFrame)} ms, ${longTasks(rounded.longTasks)}, page busy ${Math.round(busy * 100)}% of the time`);
 } finally {
   await browser.close();
   await server.stop();
