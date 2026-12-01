@@ -64,8 +64,8 @@ Read the issue, the allowed comments, CLAUDE.md and the code it touches. Search 
 ## 5. Open the pull request and drive it green
 
 - Once the local gates pass, push the branch and open a pull request to main: a title in the repo's style, a body that says what changed and which gates ran, `Closes #<n>`, and the Claude Code footer last. Add `generated-by-ai` to the pull request. Bind it to your session if you can.
-- Wait for the three required checks: "Types, unit tests and simulation", "Browser tests (desktop)" and "Browser tests (phone)". Where the runner can deliver the pull request's activity to you, use that rather than polling. Fix a red check at most twice; a browser test that passes only on its retry counts as red. Still red: block (step 6) and link the pull request, which stays open.
-- All three green: on the issue, remove `ready-for-ai` and add `generated-by-ai`. Comment on the issue: `<!-- issue-build-loop:done -->`, the pull request link, the gates that ran, and anything you could not verify.
+- Wait for the four required checks: "Types, unit tests and simulation", "Browser tests (desktop)", "Browser tests (phone)" and "Performance". Where the runner can deliver the pull request's activity to you, use that rather than polling. Fix a red check at most twice; a browser test that passes only on its retry counts as red. Still red: block (step 6) and link the pull request, which stays open.
+- All four green: on the issue, remove `ready-for-ai` and add `generated-by-ai`. Comment on the issue: `<!-- issue-build-loop:done -->`, the pull request link, the gates that ran, and anything you could not verify.
 - Stop there. Merging is Jacob's call.
 
 ## 6. Block
