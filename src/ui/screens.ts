@@ -179,18 +179,21 @@ function offlineNote(): HTMLElement {
   const note = el('p', 'offline-note');
   note.dataset.testid = 'offline-status';
   note.setAttribute('role', 'status');
-  const show = (status: OfflineStatus): void => {
-    note.dataset.status = status;
-    note.hidden = status === 'none';
-    note.textContent = offlineLabel(status);
-  };
-  show(offlineStatus());
-  const stop = onOfflineStatus((status) => {
-    if (note.isConnected) show(status);
-    else stop();
-  });
+  showOffline(note, offlineStatus());
   return note;
 }
+
+function showOffline(note: HTMLElement, status: OfflineStatus): void {
+  note.dataset.status = status;
+  note.hidden = status === 'none';
+  note.textContent = offlineLabel(status);
+}
+
+// One listener for the page, finding the note on screen: one per note kept every title screen you had left alive.
+onOfflineStatus((status) => {
+  const note = document.querySelector<HTMLElement>('.offline-note');
+  if (note) showOffline(note, status);
+});
 
 /** A dealt board behind the menu, built a frame later so the menu paints first. */
 function titleScene(scene: () => GameState): HTMLElement {
