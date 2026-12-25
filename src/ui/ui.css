@@ -1936,6 +1936,15 @@
   }
 }
 
+/* You and the knockout bonus share a chip's top edge: smaller on a narrow phone, so they stay apart in a wide font. */
+@media (max-width: 399px) and (orientation: portrait) {
+  .chip.is-you .chip-name,
+  .chip-bonus {
+    padding: 0 2px;
+    font-size: 0.56rem;
+  }
+}
+
 /* The slim chips on a 320 px wide phone. */
 @media (max-width: 359px) and (orientation: portrait) {
   .chip {
@@ -1950,11 +1959,6 @@
   .chip-held,
   .chip-reserve {
     font-size: 0.6rem;
-  }
-  .chip.is-you .chip-name,
-  .chip-bonus {
-    padding: 0 2px;
-    font-size: 0.56rem;
   }
 }
 

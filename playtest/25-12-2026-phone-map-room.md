@@ -32,6 +32,7 @@ A map that is wide for its height gains least: the width of the screen limits it
 | Last stand message | Not testable by eye here | Same message path as the one above; `last-stand.spec.ts` passes on phone |
 | Knockout: the banner has the map to itself | Verified | e2e `a knockout banner has the map to itself…`. ![knockout](screens/phone-map-knockout.png) |
 | Every number fits: income 20, 184 dice, a reserve, a bonus, a runaway, You | Verified | e2e at 320, 360, 375, 390 and 430 px: no text touches another or leaves its chip, and the map keeps its height. ![bar](screens/phone-map-bar-390.png) |
+| The tags stay apart in a wider font | Partly verified | CI's Linux font made You touch +1/turn at 360 px, so both are smaller below 400 px. With Verdana, the widest font tried, they now clear each other from 360 to 430 px by 4 px or more; at 320 px they still overlap by 4 px. In the system font they clear by 6 px there. |
 | The map keeps its size from the preview into the game, and during a roll | Verified | e2e `preview.spec.ts`, `phone-map.spec.ts` |
 | 2, 5 and 8 players; the game-over card | Verified | Chromium, looked at |
 | Reduced motion | Verified | e2e `with reduced motion the roll still leaves the map` |
