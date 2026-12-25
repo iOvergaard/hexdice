@@ -40,6 +40,27 @@ test('each player shows their total dice and territories under their income, and
   await page.screenshot({ path: `playtest/screens/player-bar-${info.project.name}.png` });
 });
 
+test('an update that changes one player swaps in their chip and leaves the others in place', async ({ page }) => {
+  await page.goto('/?seed=42&players=8&speed=instant&sound=off');
+  await page.waitForFunction(() => !!window.__hexdice?.state());
+  await page.evaluate(() => window.__hexdice!.idle());
+  const { changed, dice, swapped } = await page.evaluate(() => {
+    const before = [...document.querySelectorAll('.chip')];
+    const s: GameState = structuredClone(window.__hexdice!.state()!);
+    const theirs = s.territories.find((t) => t.owner !== s.current && t.dice < 8)!;
+    theirs.dice++;
+    window.__hexdice!.load(s);
+    const after = [...document.querySelectorAll('.chip')];
+    return {
+      changed: `player-${theirs.owner}`,
+      dice: s.territories.reduce((n, t) => n + (t.owner === theirs.owner ? t.dice : 0), 0),
+      swapped: after.filter((chip, i) => chip !== before[i]).map((chip) => (chip as HTMLElement).dataset.testid),
+    };
+  });
+  expect(swapped).toEqual([changed]);
+  await expect(page.getByTestId(changed).locator('.chip-dice')).toHaveText(String(dice));
+});
+
 /**
  * Late in a game: the first computer player holds all but one territory per other player, 8 dice on each (a
  * three-digit dice count), and everyone is still in. With `extras`, it also has a reserve of 12 and a knockout
