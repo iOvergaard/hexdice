@@ -44,3 +44,39 @@ export function lengthFailures(stats: LengthStats, limits: { maxP90: number; max
   }
   return failures;
 }
+
+/** The player holding the most territories, from the owner of each territory; null when two or more share the lead. */
+export function soleLeader(owners: readonly number[]): number | null {
+  const held = new Map<number, number>();
+  for (const owner of owners) held.set(owner, (held.get(owner) ?? 0) + 1);
+  const most = Math.max(...held.values());
+  const top = [...held].filter(([, count]) => count === most);
+  return top.length === 1 ? top[0]![0] : null;
+}
+
+export interface LeaderStats {
+  /** Games with one player in the lead at `LEADER_LIMITS.round`. */
+  games: number;
+  /** Of those, how many that player won. */
+  wins: number;
+  winRate: number;
+}
+
+export function leaderStats(results: ReadonlyArray<{ leader: number | null; winner: number | null }>): LeaderStats {
+  const led = results.filter((r) => r.leader !== null);
+  const wins = led.filter((r) => r.leader === r.winner).length;
+  return { games: led.length, wins, winRate: led.length === 0 ? 0 : wins / led.length };
+}
+
+/**
+ * How often an early lead may decide an eight-player game, measured on 25-12-2026. The leader at round 5 wins 42 to 44% on
+ * today's rules and at most 48% with each other setting tried, against 65% with the connection bonuses that reward whoever
+ * is ahead (`flat` and `smaller`), so the limit sits between the two groups.
+ */
+export const LEADER_LIMITS = { round: 5, maxWinRate: 0.55 } as const;
+
+/** Why the early leader wins too often; empty when it passes. */
+export function leaderFailures(stats: LeaderStats, limits: { round: number; maxWinRate: number } = LEADER_LIMITS): string[] {
+  if (stats.winRate <= limits.maxWinRate) return [];
+  return [`the leader at round ${limits.round} wins ${(stats.winRate * 100).toFixed(1)}% > ${Math.round(limits.maxWinRate * 100)}%`];
+}

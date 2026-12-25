@@ -144,54 +144,56 @@ export class Hud {
       dice[t.owner]! += t.dice;
       held[t.owner]!++;
     }
-    this.chips.replaceChildren(
-      ...state.players.map((p) => {
-        const group = opts.largestGroups[p.id] ?? 0;
-        const isYou = humans === 1 && p.kind === 'human';
-        const li = el('li', 'chip');
-        li.dataset.testid = `player-${p.id}`;
-        li.style.setProperty('--c', playerColour(p.identity));
-        li.classList.toggle('is-you', isYou);
-        li.classList.toggle('is-out', !p.alive);
-        const current = p.id === state.current && p.alive && state.winner === null;
-        const runaway = opts.gangedUpOn.has(p.id);
-        li.classList.toggle('is-current', current);
-        if (current) li.setAttribute('aria-current', 'true');
+    const chips = state.players.map((p) => {
+      const group = opts.largestGroups[p.id] ?? 0;
+      const isYou = humans === 1 && p.kind === 'human';
+      const li = el('li', 'chip');
+      li.dataset.testid = `player-${p.id}`;
+      li.style.setProperty('--c', playerColour(p.identity));
+      li.classList.toggle('is-you', isYou);
+      li.classList.toggle('is-out', !p.alive);
+      const current = p.id === state.current && p.alive && state.winner === null;
+      const runaway = opts.gangedUpOn.has(p.id);
+      li.classList.toggle('is-current', current);
+      if (current) li.setAttribute('aria-current', 'true');
 
-        const badge = el('span', 'chip-badge');
-        badge.append(emblemSvg(p.identity));
-        if (runaway) {
-          const mark = el('span', 'chip-runaway');
-          mark.dataset.testid = `player-${p.id}-runaway`;
-          mark.title = `Runaway: the computer players are ganging up on ${isYou ? 'you' : 'them'}`;
-          mark.append(crosshairSvg());
-          badge.append(mark);
+      const badge = el('span', 'chip-badge');
+      badge.append(emblemSvg(p.identity));
+      if (runaway) {
+        const mark = el('span', 'chip-runaway');
+        mark.dataset.testid = `player-${p.id}-runaway`;
+        mark.title = `Runaway: the computer players are ganging up on ${isYou ? 'you' : 'them'}`;
+        mark.append(crosshairSvg());
+        badge.append(mark);
+      }
+      li.append(badge);
+      li.append(el('span', 'chip-name', isYou ? 'You' : p.name));
+      if (p.alive) {
+        const stats = el('span', 'chip-stats');
+        stats.append(el('span', 'chip-group', String(group)), el('span', 'chip-dice', String(dice[p.id])), el('span', 'chip-held', String(held[p.id])));
+        li.append(stats);
+        if (p.reserve > 0) li.append(el('span', 'chip-reserve', `+${p.reserve}`));
+        const bonus = p.knockouts * state.config.eliminationBonus;
+        if (bonus > 0) {
+          const b = el('span', 'chip-bonus', `+${bonus}/turn`);
+          b.dataset.testid = `player-${p.id}-bonus`;
+          li.append(b);
         }
-        li.append(badge);
-        li.append(el('span', 'chip-name', isYou ? 'You' : p.name));
-        if (p.alive) {
-          const stats = el('span', 'chip-stats');
-          stats.append(el('span', 'chip-group', String(group)), el('span', 'chip-dice', String(dice[p.id])), el('span', 'chip-held', String(held[p.id])));
-          li.append(stats);
-          if (p.reserve > 0) li.append(el('span', 'chip-reserve', `+${p.reserve}`));
-          const bonus = p.knockouts * state.config.eliminationBonus;
-          if (bonus > 0) {
-            const b = el('span', 'chip-bonus', `+${bonus}/turn`);
-            b.dataset.testid = `player-${p.id}-bonus`;
-            li.append(b);
-          }
-        } else {
-          const stats = el('span', 'chip-stats');
-          stats.append(el('span', 'chip-group', 'out'));
-          li.append(stats);
-        }
-        li.setAttribute(
-          'aria-label',
-          `${isYou ? 'You' : p.name}${p.alive ? `, largest group ${group}, ${dice[p.id]} dice, ${held[p.id]} ${held[p.id] === 1 ? 'territory' : 'territories'}${p.reserve > 0 ? `, reserve ${p.reserve}` : ''}${p.knockouts * state.config.eliminationBonus > 0 ? `, knockout bonus ${p.knockouts * state.config.eliminationBonus} per turn` : ''}${runaway ? `, runaway: the computer players are ganging up on ${isYou ? 'you' : 'them'}` : ''}` : ', eliminated'}${current ? ', playing now' : ''}`,
-        );
-        return li;
-      }),
-    );
+      } else {
+        const stats = el('span', 'chip-stats');
+        stats.append(el('span', 'chip-group', 'out'));
+        li.append(stats);
+      }
+      li.setAttribute(
+        'aria-label',
+        `${isYou ? 'You' : p.name}${p.alive ? `, largest group ${group}, ${dice[p.id]} dice, ${held[p.id]} ${held[p.id] === 1 ? 'territory' : 'territories'}${p.reserve > 0 ? `, reserve ${p.reserve}` : ''}${p.knockouts * state.config.eliminationBonus > 0 ? `, knockout bonus ${p.knockouts * state.config.eliminationBonus} per turn` : ''}${runaway ? `, runaway: the computer players are ganging up on ${isYou ? 'you' : 'them'}` : ''}` : ', eliminated'}${current ? ', playing now' : ''}`,
+      );
+      return li;
+    });
+    // Only a chip that changed is swapped in: each new one is a container to style and lay out from scratch.
+    const old = [...this.chips.children];
+    if (old.length !== chips.length) this.chips.replaceChildren(...chips);
+    else chips.forEach((li, i) => old[i]!.isEqualNode(li) || old[i]!.replaceWith(li));
 
     this.round.textContent = `Round ${state.round}`;
     this.speed.value = opts.speed;

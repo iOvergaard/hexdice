@@ -6,7 +6,7 @@ import { applyAction, isLegalAttack } from '../src/engine/rules';
 import { aiSeats } from '../src/engine/seats';
 import { createGame } from '../src/engine/setup';
 import type { AiLevel, ConnectionBonusRule, FrontlineOverflow, GameState, LossRule, ReinforcementRule } from '../src/engine/types';
-import { LENGTH_LIMITS, lengthFailures, lengthStats } from './stats';
+import { LEADER_LIMITS, LENGTH_LIMITS, leaderFailures, leaderStats, lengthFailures, lengthStats, soleLeader } from './stats';
 
 const ROUND_CAP = 1000;
 const MIN_WIN_RATE = 0.7;
@@ -50,21 +50,24 @@ interface Result {
   winner: number | null;
   rounds: number;
   state: GameState | null;
+  /** The one player ahead on territories when round `LEADER_LIMITS.round` started; null on a tie or a shorter game. */
+  leader: number | null;
 }
 
 function play(levels: AiLevel[], seed: number): Result {
   try {
     let state = createGame(makeConfig(aiSeats(levels), seed, { lossRule, eliminationBonus, reinforcement, connectionBonus, lastStandDice, frontlineOverflow, seatTables, shaken }));
     const rng = new Rng(seed ^ 0x9e3779b9);
+    let leader: number | null = null;
     while (state.winner === null) {
       if (state.round > ROUND_CAP) {
         roundCapHits++;
-        return { winner: null, rounds: state.round, state };
+        return { winner: null, rounds: state.round, state, leader };
       }
       const action = chooseAction(state, state.players[state.current]!.aiLevel!, rng);
       if (action.type === 'attack' && !isLegalAttack(state, action.from, action.to)) {
         illegalActions++;
-        return { winner: null, rounds: state.round, state: null };
+        return { winner: null, rounds: state.round, state: null, leader };
       }
       const result = applyAction(state, action);
       for (const e of result.events) {
@@ -82,13 +85,14 @@ function play(levels: AiLevel[], seed: number): Result {
           if (e.success) shakenWins++;
         }
       }
+      if (state.round < LEADER_LIMITS.round && result.state.round === LEADER_LIMITS.round) leader = soleLeader(result.state.territories.map((t) => t.owner));
       state = result.state;
     }
-    return { winner: state.winner, rounds: state.round, state };
+    return { winner: state.winner, rounds: state.round, state, leader };
   } catch (e) {
     crashes++;
     console.error(`crash (seed ${seed}):`, e);
-    return { winner: null, rounds: 0, state: null };
+    return { winner: null, rounds: 0, state: null, leader: null };
   }
 }
 
@@ -115,18 +119,22 @@ const winsBySeat = new Array<number>(8).fill(0);
 let roundSum = 0;
 let maxRounds = 0;
 const eightRounds: number[] = [];
+const eightResults: Result[] = [];
 for (let i = 0; i < eightGames; i++) {
   // All Hard: the longest games, so the length gate covers every table.
   const r = play(Array.from({ length: 8 }, () => 'hard' as const), baseSeed + 100000 + i);
   roundSum += r.rounds;
   maxRounds = Math.max(maxRounds, r.rounds);
   eightRounds.push(r.rounds);
+  eightResults.push(r);
   if (r.winner !== null) winsBySeat[r.winner]!++;
 }
 
 const durationMs = Date.now() - started;
 const lengths = lengthStats(eightRounds);
 const tooLong = lengthFailures(lengths);
+const early = leaderStats(eightResults);
+const unfair = leaderFailures(early);
 const result = {
   date: new Date().toISOString(),
   games,
@@ -138,6 +146,7 @@ const result = {
   normalVsEasy,
   eightPlayer: { games: eightGames, avgRounds: eightGames ? roundSum / eightGames : 0, maxRounds, winsBySeat },
   gameLength: { ...lengths, limits: LENGTH_LIMITS, failures: tooLong },
+  earlyLeader: { ...early, limits: LEADER_LIMITS, failures: unfair },
   crashes,
   illegalActions,
   roundCapHits,
@@ -156,10 +165,12 @@ console.log(
   `Game length (8-player): p50 ${lengths.p50}, p90 ${lengths.p90} (≤ ${LENGTH_LIMITS.maxP90}), p99 ${lengths.p99} (≤ ${LENGTH_LIMITS.maxP99}), ` +
     `${(lengths.over60Share * 100).toFixed(1)}% past 60 rounds (≤ ${LENGTH_LIMITS.maxOver60Share * 100}%)`,
 );
+console.log(`Early leader (8-player): ahead at round ${LEADER_LIMITS.round}, wins ${early.wins}/${early.games} (${(early.winRate * 100).toFixed(1)}%, ≤ ${Math.round(LEADER_LIMITS.maxWinRate * 100)}%)`);
 console.log(`crashes ${crashes}, illegal ${illegalActions}, cap hits ${roundCapHits}, ${(durationMs / 1000).toFixed(1)} s`);
 
 for (const f of tooLong) console.error(`Game length gate: ${f}`);
-if (crashes > 0 || illegalActions > 0 || roundCapHits > 0 || hardVsEasy.winRate < MIN_WIN_RATE || normalVsEasy.winRate < MIN_WIN_RATE || tooLong.length > 0) {
+for (const f of unfair) console.error(`Fairness gate: ${f}`);
+if (crashes > 0 || illegalActions > 0 || roundCapHits > 0 || hardVsEasy.winRate < MIN_WIN_RATE || normalVsEasy.winRate < MIN_WIN_RATE || tooLong.length > 0 || unfair.length > 0) {
   console.error('SIM FAILED');
   process.exit(1);
 }

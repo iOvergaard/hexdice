@@ -310,8 +310,7 @@
 /* ---------- game layout ---------- */
 
 /* One screen tall, so End turn is on screen from the start. On a phone, only if that leaves the board under 240 px
-   (a 320 px wide phone, or knockout bonuses growing the player bar) does the page grow and scroll instead. The insets
-   keep clear of the home indicator on a home-screen install. */
+   does the page grow and scroll instead. The insets keep clear of the home indicator on a home-screen install. */
 .game {
   max-width: 1800px;
   margin: 0 auto;
@@ -1835,6 +1834,158 @@
   }
   .end-turn {
     flex: 1 1 140px;
+  }
+}
+
+/* An upright phone: the map takes the roll strip's place too, and the strip floats over it only while there's a roll,
+   new dice or news to show. Taps go through it. On its side a phone has a column for the strip (end of this file). */
+@media (max-width: 640px) and (orientation: portrait), (max-width: 640px) and (min-height: 521px) {
+  .game {
+    display: grid;
+    grid-template: minmax(240px, 1fr) auto / minmax(0, 1fr);
+  }
+  .board-wrap,
+  .roll-slot {
+    grid-area: 1 / 1;
+  }
+  .roll-slot {
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    pointer-events: none;
+  }
+  /* A layer of its own, so tumbling dice don't redraw the map underneath. */
+  .roll {
+    padding-inline: 2px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.15s;
+    will-change: opacity;
+  }
+  .roll.is-low {
+    margin-top: auto;
+  }
+  /* Unseen, not gone: a screen reader still hears whose turn it is. */
+  .roll.is-idle,
+  .roll.is-cue,
+  .roll-slot:has(~ .board-wrap .elimination:not([hidden])) .roll {
+    opacity: 0;
+  }
+  .roll.is-settled {
+    animation: roll-leave 0.25s 1.6s forwards;
+  }
+
+  /* Slim chips, all one height, so nothing a player gains costs the map room: income beside the emblem, then dice over
+     territories over the reserve. You and the knockout bonus sit on the top edge, the runaway mark at the bottom left.
+     The emblem gives way first when the numbers are long. */
+  .chips {
+    gap: 12px 4px;
+  }
+  .chip {
+    display: grid;
+    grid-template: repeat(3, auto) / minmax(14px, 22px) auto auto minmax(max-content, 1fr);
+    align-content: center;
+    gap: 0;
+    height: 36px;
+    padding: 0 3px;
+    border-width: 2px;
+    line-height: 1;
+  }
+  .chip-badge {
+    grid-area: 1 / 1 / 4;
+    width: auto;
+    height: 22px;
+  }
+  .chip-badge .emblem {
+    width: 70%;
+    height: 70%;
+  }
+  .chip-name {
+    grid-area: 1 / 2 / 4;
+    align-self: center;
+    margin-left: 6px;
+  }
+  .chip-stats {
+    display: contents;
+  }
+  .chip-group {
+    grid-area: 1 / 3 / 4;
+    align-self: center;
+    margin: 0 2px;
+    font-size: 1.05rem;
+  }
+  .chip-dice,
+  .chip-held,
+  .chip-reserve {
+    grid-column: 4;
+    justify-self: end;
+    gap: 1px;
+    font-size: 0.66rem;
+  }
+  .chip-dice::before {
+    width: 7px;
+    height: 7px;
+  }
+  .chip-held::before {
+    width: 9px;
+    height: 10px;
+  }
+  .chip.is-you .chip-name,
+  .chip-bonus {
+    position: absolute;
+    top: -12px;
+    padding: 0 4px;
+    font-size: 0.62rem;
+    line-height: 1.2;
+    border-radius: 5px;
+  }
+  .chip.is-you .chip-name {
+    grid-area: auto;
+    left: 0;
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  .chip-bonus {
+    right: 0;
+    background: var(--panel-hi);
+  }
+  .chip-runaway {
+    top: auto;
+    bottom: -9px;
+    left: -5px;
+  }
+}
+
+/* You and the knockout bonus share a chip's top edge: smaller on a narrow phone, so they stay apart in a wide font. */
+@media (max-width: 399px) and (orientation: portrait) {
+  .chip.is-you .chip-name,
+  .chip-bonus {
+    padding: 0 2px;
+    font-size: 0.56rem;
+  }
+}
+
+/* The slim chips on a 320 px wide phone. */
+@media (max-width: 359px) and (orientation: portrait) {
+  .chip {
+    grid-template-columns: minmax(12px, 22px) auto auto minmax(max-content, 1fr);
+    padding: 0 1px;
+  }
+  .chip-group {
+    margin: 0 1px;
+    font-size: 0.95rem;
+  }
+  .chip-dice,
+  .chip-held,
+  .chip-reserve {
+    font-size: 0.6rem;
+  }
+}
+
+@keyframes roll-leave {
+  to {
+    opacity: 0;
   }
 }
 

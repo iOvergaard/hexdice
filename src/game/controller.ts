@@ -262,8 +262,8 @@ export class Controller {
     };
   }
 
+  /** Leaves the save alone: it's still the game to continue until begin() saves this one over it. */
   private newGame(opts: TitleOptions, seed: number, config?: GameConfig): void {
-    clearSave();
     this.persist = true;
     this.gen++;
     this.skipping = false;
@@ -320,7 +320,12 @@ export class Controller {
     if (s.winner !== null || this.autoplay || this.watching || this.mode !== 'play') return;
     const p = s.players[s.current]!;
     if (p.kind !== 'human' || !p.alive) return;
-    this.screen!.roll.message(this.humans() === 1 ? 'Your turn: tap one of your territories with 2+ dice' : `${p.name}'s turn`);
+    this.screen!.roll.cue(this.humans() === 1 ? 'Your turn' : `${p.name}'s turn`);
+  }
+
+  private keepStripClearOf(territories: TerritoryId[]): void {
+    const { board, roll } = this.screen!;
+    roll.keepClearOf(territories.map((t) => board.verticalPosition(t)));
   }
 
   private begin(): void {
@@ -485,6 +490,7 @@ export class Controller {
         this.sound.dice(cues.dice);
         this.music.duck(cues.dice.durationMs, cues.dice.quiet);
       }
+      this.keepStripClearOf([roll.from, roll.to]);
       await this.screen!.roll.show(roll, before, (byAi ? AI_ROLL_MS : ROLL_MS)[speed]);
       if (gen !== this.gen) return;
       if (cues.result) this.sound.result(cues.result);
@@ -531,6 +537,7 @@ export class Controller {
       const total = reinforced.placed.length + reinforced.reserve;
       // A wrapped line never starts with a dot.
       const join = (first: string) => [first, ...parts].join(' · ');
+      this.keepStripClearOf(reinforced.placed);
       const left = drain > 0 ? this.screen!.roll.pile(player, total, join(`+${reinforced.placed.length}`)) : null;
       if (!left) this.screen!.roll.message(join(`${player.name} +${reinforced.placed.length}`));
       if (cues.place) this.sound.place(cues.place);

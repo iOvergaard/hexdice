@@ -33,10 +33,10 @@ for (const players of [8, 2]) {
   });
 }
 
-test('a phone with room keeps the board it had (Pixel 7, 412×839, 8 players)', async ({ page }, info) => {
+test('a taller phone gives the map the room it has (Pixel 7, 412×839, 8 players)', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'phone layout');
   const l = await fit(page, { width: 412, height: 839 }, 8, 101);
-  expect(l.board).toBeCloseTo(442, 0);
+  expect(l.board).toBeGreaterThanOrEqual(600);
   expect(l.scrollH).toBeLessThanOrEqual(l.vh);
 });
 
@@ -57,14 +57,13 @@ test('on a home-screen install the title menu and End turn keep clear of the hom
   await page.screenshot({ path: 'playtest/screens/phone-fit-home-screen.png' });
 });
 
-// 320×568 with 8 players: the narrow chips stack their emblem over the numbers and the player bar is 367 px tall, so
-// even a 240 px board doesn't fit. The page scrolls instead, and End turn keeps its padding below it.
-test('on a 4-inch phone the board keeps 240 px and the page scrolls to End turn', async ({ page }, info) => {
+// 320×568 with 8 players: the player bar was 367 px tall here, so the page scrolled to End turn.
+test('on a 4-inch phone the game fits the screen too', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'phone layout');
   const l = await fit(page, { width: 320, height: 568 }, 8, 202);
-  expect(l.board).toBeCloseTo(240, 0);
-  expect(l.scrollH).toBeGreaterThan(l.vh);
-  expect(l.scrollH - l.endBottom).toBeCloseTo(14, 0);
+  expect(l.board).toBeGreaterThanOrEqual(270);
+  expect(l.scrollH).toBeLessThanOrEqual(l.vh);
+  expect(l.endBottom).toBeLessThanOrEqual(l.vh);
 });
 
 test('at 375 px the game bar keeps round, speed, help, sound, music and Quit on one row', async ({ page }, info) => {

@@ -7,8 +7,9 @@ Browser dice-conquest strategy game by Jacob (iOvergaard/hexdice, MPL-2.0), live
 ```bash
 npm run dev                  # http://localhost:5180 (browser pane: .claude/launch.json "hexdice")
 npm run check                # tsc + Vitest             (gate 1)
-npm run sim -- --games 500   # headless AI vs AI + game length (gate 2; CI runs 2000)
+npm run sim -- --games 500   # headless AI vs AI: skill, length and early leader (gate 2; CI runs 2000)
 npm run e2e                  # Playwright desktop + phone (gate 3), own dev server on E2E_PORT (default 5190)
+npm run perf                 # size, start-up and board of the production build (gate 4); builds it itself, about 40 s
 npm run changelog            # add new player-facing commits to CHANGELOG.md (`-- --check`: fail if it's behind)
 npm run pacing               # seconds you wait between turns per speed; needs `npm run dev` running
 npm run icons                # regenerate the icons and link-preview image from public/favicon.svg
@@ -34,7 +35,7 @@ src/ui/       SVG board (board-view, terrain, units), roll strip, HUD, screens, 
 src/game/     controller (screen flow, turn flow, animation queue, busy lock, replay), save, sound, URL params, timing
 src/offline/  service worker, production builds only; the Vite plugin in scripts/offline.ts writes dist/sw.js
 src/changelog.ts  parse and write CHANGELOG.md (pure) · src/main.ts entry · src/debug.ts dev-only window.__hexdice
-scripts/      sim, stats (length limits), changelog, pacing, icons, offline
+scripts/      sim, stats (length limits), perf, perf-stats (performance limits), changelog, pacing, icons, offline
 tests/        unit (Vitest), e2e (Playwright), fixtures (state builders)
 ```
 
@@ -72,6 +73,7 @@ Normal (`src/ai/normal.ts`) plays Hard's move, except that a quarter of its move
 - Hex grid: pointy-top, odd-r offset, cell = `row * width + col`, directions E, SE, SW, W, NW, NE = 0..5.
 - Input: pointer events only, nothing hover-only, the whole territory is the tap target.
 - Phone: the title row and the game bar (round, speed, ?, sound, music, Quit) each fit one row at 375 px.
+- Phone upright (up to 640 px wide): the map takes all the room above the player bar, and the roll strip floats over it only while it has something to show (`tests/e2e/phone-map.spec.ts`). The chips keep one height whatever they show, so nothing a player gains shrinks the map.
 - Music (`src/game/music.ts`): CC0 tracks in `public/music/`, played on the sound's AudioContext. `trackFor(state)` picks the track. The service worker keeps each track in the `hexdice-music` cache the first time it plays, not in the precache, and keeps that cache across deploys, so a changed track needs a new file name.
 - Phone on its side (any landscape screen 520 px tall or less): the board takes the full height on the left; the roll strip, chips and controls share a column on the right (`tests/e2e/landscape.spec.ts`, 750×342 and 568×320). Wide-screen rules need `min-height: 521px`.
 - Test hooks: `data-territory="<id>"` on territories, `data-testid` on controls, `window.__hexdice` in every build, the live site included (`state`, `actions`, `events`, `attack`, `endTurn`, `autoplay`, `load`, `idle`, `sounds` (dev only), `music` (the track the game is on), `problems`). `problems` lists where the live game left its action log; Copy game adds them to the record. E2E tests set up a position with `__hexdice.load(state)`; see `tests/e2e/link.spec.ts` and `last-stand.spec.ts`.
@@ -87,22 +89,32 @@ Normal (`src/ai/normal.ts`) plays Hard's move, except that a quarter of its move
 3. Build it as a `RulesConfig` setting with unit tests first, a `sim` flag and, if he should try it, a URL param. Turn it on by default only on his call.
 4. Update §3 of the plan, How to play, the save default, `sim-latest.json` and a playtest report with the before and after numbers.
 
-Balance metrics: Hard-vs-Easy and Normal-vs-Easy win rates (skill over luck), comeback rates (the leader at round 5 and round 8, and the smaller of the last two), game length (`scripts/stats.ts`) and wins per seat in turn order.
+Balance metrics: Hard-vs-Easy and Normal-vs-Easy win rates (skill over luck), comeback rates (the leader at round 5 and round 8, and the smaller of the last two), game length (`scripts/stats.ts`) and wins per seat in turn order. The simulation fails on the win rates, game length and the round 5 leader; the rest is for you to read. Wins per seat are too noisy to judge on the CI seeds: use 4,000 fresh games or more per table size.
 
 ## Playtest gates (every change)
 
 | Change | Gates |
 |---|---|
 | Rules or AI | `check`, `sim`, short hands-on |
-| UI or flow | `check`, `e2e`, hands-on |
+| UI or flow | `check`, `e2e`, `perf`, hands-on |
 | Anything else | `check` at least |
 
 The simulation fails on:
 - any crash, illegal move or 1,000-round cap hit;
 - Hard or Normal beating Easy in under 70% of their duels (half the duels each);
-- eight-player games running long: p90 over 28 rounds, p99 over 36, or more than 0.5% past 60 (`LENGTH_LIMITS` in `scripts/stats.ts`).
+- eight-player games running long: p90 over 28 rounds, p99 over 36, or more than 0.5% past 60 (`LENGTH_LIMITS` in `scripts/stats.ts`);
+- the early leader winning too often in those games: whoever is alone in the lead on territories at round 5 winning over 55% of them (`LEADER_LIMITS`).
 
 Eight-player games are all Hard, the longest tables. Today's defaults give p90 22 and p99 33 on the CI seeds (31 before the shaken rule became the default), so p99 has three rounds of headroom. The limits were 26 and 33 until 20-11-2026 (#7).
+
+The round 5 leader wins 42.5% on the CI seeds. The plain connection bonus (`--connection flat`), passed over on 18-11-2026 for helping whoever is ahead, gives 65.5% and fails (`playtest/25-12-2026-leader-gate.md`).
+
+The performance gate (`npm run perf`, on every PR) builds the game as it ships and fails on (`PERF_LIMITS` in `scripts/perf-stats.ts`):
+- size: over 50 kB of JavaScript or 10 kB of CSS, gzipped, or over 450 kB for the offline cache (text gzipped, pictures as they are);
+- start-up: a seeded link on a 375×812 screen in headless Chromium with the CPU slowed 4x, median of five runs, taking over 1,500 ms from navigation to the board on screen, or holding the page for over 800 ms in one task;
+- the board: over 1,600 elements on the page after a whole eight-player game.
+
+On 30-11-2026 the build measured 39.0 kB and 7.0 kB, 351 kB, 258 ms and 192 ms on an M1 Pro, and 1,263 elements. On GitHub's runners the medians of five runs were 303 to 437 ms and 205 to 298 ms (01-12-2026), so the worst run had 3.4x and 2.7x of room. The time limits are multiples, not margins: they catch a start-up that got several times slower. The run also prints, without limiting them, an 8 against 8 roll and a round of eight at Fast (frame times jitter too much on a shared machine to gate on) and what each new game from the title leaves in memory. It says nothing about a real phone's graphics chip, heat, Safari or the network: check those by hand on a phone.
 
 A hands-on report goes in `playtest/DD-MM-YYYY-<change>.md` with screenshots and every scenario marked verified, partly verified or not testable (with why). Bug reports carry the seed and the action log (`__hexdice.actions()`).
 
@@ -126,7 +138,7 @@ Commits follow Conventional Commits (`type(scope): subject`). `feat`, `rules`, `
 
 - `main` is the integration branch. Every task gets its own branch (`feat/…`, `fix/…`, `ci/…`, `proto/…`, or a session's worktree branch) and its own pull request to main.
 - Open the PR with `gh pr create` once the gates pass locally, with the Claude Code footer at the end of the body. Bind it to your session (`bind_pr`), so the app archives the session when the PR merges.
-- Every PR runs the three test jobs of `.github/workflows/deploy.yml` side by side: check and sim of 2,000 games; e2e on desktop; and e2e on phone. All three must pass before it merges (a ruleset on main). The merge to main runs them again next to the changelog job, then deploys to GitHub Pages, which writes the commit it came from to `/version.txt`.
+- Every PR runs the four test jobs of `.github/workflows/deploy.yml` side by side: check and sim of 2,000 games; e2e on desktop; e2e on phone; and performance. All four must pass before it merges (a ruleset on main; performance joined it on 01-12-2026) and before it deploys. A branch cut before the gate has no performance check, so merge main into it first. The merge to main runs them again next to the changelog job, then deploys to GitHub Pages, which writes the commit it came from to `/version.txt`.
 - Merge with a merge commit, `gh pr merge <n> --merge --subject "Merge <branch>: <summary>"`. Never squash or rebase, since the changelog reads main's merge commits.
 - On CI a failed browser test gets one retry. One that passes on the retry shows as flaky in the run's annotations: fix it, don't live with it.
 - Its `paths` filter skips pushes to main that only touch Markdown (`CHANGELOG.md` included), `LICENSE`, `docs/`, `playtest/`, `.claude/`, `.github/FUNDING.yml`, `.github/labels.json`, the Labels workflow or `.github/ISSUE_TEMPLATE/`. Add new non-game paths there. To deploy anyway, run the workflow by hand.
