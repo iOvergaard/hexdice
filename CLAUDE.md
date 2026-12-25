@@ -7,7 +7,7 @@ Browser dice-conquest strategy game by Jacob (iOvergaard/hexdice, MPL-2.0), live
 ```bash
 npm run dev                  # http://localhost:5180 (browser pane: .claude/launch.json "hexdice")
 npm run check                # tsc + Vitest             (gate 1)
-npm run sim -- --games 500   # headless AI vs AI + game length (gate 2; CI runs 2000)
+npm run sim -- --games 500   # headless AI vs AI: skill, length and early leader (gate 2; CI runs 2000)
 npm run e2e                  # Playwright desktop + phone (gate 3), own dev server on E2E_PORT (default 5190)
 npm run perf                 # size, start-up and board of the production build (gate 4); builds it itself, about 40 s
 npm run changelog            # add new player-facing commits to CHANGELOG.md (`-- --check`: fail if it's behind)
@@ -87,7 +87,7 @@ Normal (`src/ai/normal.ts`) plays Hard's move, except that a quarter of its move
 3. Build it as a `RulesConfig` setting with unit tests first, a `sim` flag and, if he should try it, a URL param. Turn it on by default only on his call.
 4. Update §3 of the plan, How to play, the save default, `sim-latest.json` and a playtest report with the before and after numbers.
 
-Balance metrics: Hard-vs-Easy and Normal-vs-Easy win rates (skill over luck), comeback rates (the leader at round 5 and round 8, and the smaller of the last two), game length (`scripts/stats.ts`) and wins per seat in turn order.
+Balance metrics: Hard-vs-Easy and Normal-vs-Easy win rates (skill over luck), comeback rates (the leader at round 5 and round 8, and the smaller of the last two), game length (`scripts/stats.ts`) and wins per seat in turn order. The simulation fails on the win rates, game length and the round 5 leader; the rest is for you to read. Wins per seat are too noisy to judge on the CI seeds: use 4,000 fresh games or more per table size.
 
 ## Playtest gates (every change)
 
@@ -100,9 +100,12 @@ Balance metrics: Hard-vs-Easy and Normal-vs-Easy win rates (skill over luck), co
 The simulation fails on:
 - any crash, illegal move or 1,000-round cap hit;
 - Hard or Normal beating Easy in under 70% of their duels (half the duels each);
-- eight-player games running long: p90 over 28 rounds, p99 over 36, or more than 0.5% past 60 (`LENGTH_LIMITS` in `scripts/stats.ts`).
+- eight-player games running long: p90 over 28 rounds, p99 over 36, or more than 0.5% past 60 (`LENGTH_LIMITS` in `scripts/stats.ts`);
+- the early leader winning too often in those games: whoever is alone in the lead on territories at round 5 winning over 55% of them (`LEADER_LIMITS`).
 
 Eight-player games are all Hard, the longest tables. Today's defaults give p90 22 and p99 33 on the CI seeds (31 before the shaken rule became the default), so p99 has three rounds of headroom. The limits were 26 and 33 until 20-11-2026 (#7).
+
+The round 5 leader wins 42.5% on the CI seeds. The plain connection bonus (`--connection flat`), passed over on 18-11-2026 for helping whoever is ahead, gives 65.5% and fails (`playtest/25-12-2026-leader-gate.md`).
 
 The performance gate (`npm run perf`, on every PR) builds the game as it ships and fails on (`PERF_LIMITS` in `scripts/perf-stats.ts`):
 - size: over 50 kB of JavaScript or 10 kB of CSS, gzipped, or over 450 kB for the offline cache (text gzipped, pictures as they are);

@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-23T10:49:01.407Z",
+  "date": "2026-12-25T09:51:25.558Z",
   "games": 2000,
   "rules": {
     "lossRule": "drawAttrition",
@@ -60,10 +60,20 @@
     },
     "failures": []
   },
+  "earlyLeader": {
+    "games": 859,
+    "wins": 365,
+    "winRate": 0.42491268917345754,
+    "limits": {
+      "round": 5,
+      "maxWinRate": 0.55
+    },
+    "failures": []
+  },
   "crashes": 0,
   "illegalActions": 0,
   "roundCapHits": 0,
   "attacks": 334088,
   "ties": 11507,
-  "durationMs": 28894
+  "durationMs": 25406
 }
