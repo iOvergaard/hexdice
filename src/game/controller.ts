@@ -258,8 +258,8 @@ export class Controller {
     };
   }
 
+  /** Leaves the save alone: it's still the game to continue until begin() saves this one over it. */
   private newGame(opts: TitleOptions, seed: number, config?: GameConfig): void {
-    clearSave();
     this.persist = true;
     this.gen++;
     this.skipping = false;

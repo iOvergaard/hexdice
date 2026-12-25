@@ -166,3 +166,27 @@ test('a link opened mid-game offers your game and the linked one, and replaces y
   await continueGame(page);
   expect((await position(page)).seed).toBe(42);
 });
+
+test('Start keeps your game until you say Yes to the new map', async ({ page }, info) => {
+  const before = await gameInProgress(page);
+  await page.goto('/?speed=instant&sound=off');
+  await page.getByTestId('start').click();
+  await expect(page.getByTestId('preview-yes')).toBeVisible();
+  await page.getByTestId('preview-no').click();
+  await expect(page.getByTestId('preview-yes')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('continue')).toBeVisible();
+  await page.screenshot({ path: `playtest/screens/start-keeps-save-${info.project.name}.png` });
+  await continueGame(page);
+  expect(await position(page)).toEqual(before);
+
+  // Yes is what replaces it.
+  await page.goto('/?speed=instant&sound=off');
+  await page.getByTestId('start').click();
+  const seed = Number((await page.getByTestId('preview-seed').textContent())!.replace('Seed ', ''));
+  expect(seed).not.toBe(before.seed);
+  await page.getByTestId('preview-yes').click();
+  await page.goto('/?speed=instant&sound=off');
+  await continueGame(page);
+  expect((await position(page)).seed).toBe(seed);
+});
