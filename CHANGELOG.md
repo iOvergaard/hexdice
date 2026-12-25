@@ -4,7 +4,7 @@ What changed in Hexdice, newest first. Players see the New and Fixed lines under
 
 `npm run changelog` adds new `feat`, `rules`, `fix` and `perf` commits on top, each with its commit hash, under the day it reached main. Edit the wording freely, but keep the shape: `## DD-MM-YYYY`, then `- <hash> **New:**`, `**Rules:**`, `**Fixed:**` or `**Faster:**` lines (the hash is optional).
 
-<!-- changelog: up to 2d173bcce121f0199bf6716075a0794947db731d -->
+<!-- changelog: up to 2a2b0e3439a361f2dcfecc071c679af73cff357c -->
 
 ## 25-12-2026
 
