@@ -130,7 +130,7 @@ Vite and TypeScript, an SVG board and a plain DOM interface, with no runtime dep
 
 ```bash
 npm run check                # types and unit tests
-npm run sim -- --games 500   # computer-vs-computer games: crashes, skill gap and game length
+npm run sim -- --games 500   # computer-vs-computer games: crashes, skill gap, game length and early leaders
 npm run e2e                  # browser tests on a desktop and a phone screen
 npm run perf                 # size, start-up time and board weight of the production build, against fixed limits
 npm run build                # production build in dist/
