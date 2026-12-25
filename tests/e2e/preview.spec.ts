@@ -41,6 +41,10 @@ async function tabStops(page: Page): Promise<string[]> {
   return [...ids].sort();
 }
 
+// A knockout before your first turn (about 2% of random eight-player maps) adds a line to the player bar, which shrinks
+// the board. On this map the computer players go first, with 2 players and with 8, and knock nobody out.
+const SEED = 7;
+
 // Issue #30: the preview hid the player bar, so the board's box was taller until Yes, and on an upright phone the
 // map you said yes to turned on its side or shrank as the game began.
 for (const size of [
@@ -53,10 +57,15 @@ for (const size of [
     test(`the board keeps its box and its turn from the preview into the game: ${size.name}, ${players} players`, async ({ page }, info) => {
       test.skip(info.project.name !== size.project, `${size.project} layout`);
       await page.setViewportSize(size.viewport);
+      // Start turns Math.random into the map's seed.
+      await page.addInitScript((seed) => {
+        Math.random = () => seed / 2 ** 32;
+      }, SEED);
       await page.goto('/?sound=off&speed=instant');
       await page.getByTestId(`opponents-${players - 1}`).click();
       await page.getByTestId('start').click();
       await expect(page.getByTestId('preview')).toBeVisible();
+      await expect(page.getByTestId('preview-seed')).toHaveText(`Seed ${SEED}`);
       // The bar is there for this game, holding its space, but out of sight. Soft, so the box is compared regardless.
       await expect.soft(page.getByTestId(`player-${players - 1}`)).toBeAttached();
       await expect.soft(page.getByTestId(`player-${players - 1}`)).toBeHidden();
