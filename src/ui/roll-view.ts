@@ -96,6 +96,9 @@ export const reducedMotion = () => typeof matchMedia === 'function' && matchMedi
 /** Share of a roll spent tumbling; the dice land then and the result shows at the end. Sound times its rattle to it. */
 export const TUMBLE_SHARE = 0.7;
 
+/** How far in from its end of the map the floating strip can cover a territory, as a share of the map's height. */
+const STRIP_REACH = 0.35;
+
 export class RollView {
   private readonly root: HTMLElement;
   private readonly defender = makeSide('defender');
@@ -128,7 +131,7 @@ export class RollView {
 
   show(event: AttackRolledEvent, state: GameState, durationMs: number): Promise<void> {
     this.stop();
-    this.root.classList.remove('is-idle', 'is-settled', 'is-message', 'is-pile');
+    this.root.classList.remove('is-idle', 'is-settled', 'is-message', 'is-cue', 'is-pile');
     this.msg.textContent = '';
     this.root.classList.add('is-rolling');
 
@@ -204,6 +207,22 @@ export class RollView {
     this.msg.textContent = text;
   }
 
+  /** Whose turn it is: a message with no news in it, so an upright phone doesn't cover the map with it. */
+  cue(text: string): void {
+    this.message(text);
+    this.root.classList.add('is-cue');
+  }
+
+  /**
+   * On an upright phone the strip floats over the map, at the top until the action (0 = top of the map, 1 = bottom)
+   * comes under it; then it moves to the other end and stays there.
+   */
+  keepClearOf(action: number[]): void {
+    const top = action.filter((y) => y < STRIP_REACH).length;
+    const bottom = action.filter((y) => y > 1 - STRIP_REACH).length;
+    if (top !== bottom) this.root.classList.toggle('is-low', top > bottom);
+  }
+
   /** End of turn: a player's new dice as a pile that drains as they land. Returns a setter for the dice still in it. */
   pile(player: Player, total: number, caption: string): (left: number) => void {
     this.clear();
@@ -234,7 +253,7 @@ export class RollView {
   clear(): void {
     this.stop();
     this.msg.textContent = '';
-    this.root.classList.remove('is-rolling', 'is-settled', 'is-message', 'is-pile');
+    this.root.classList.remove('is-rolling', 'is-settled', 'is-message', 'is-cue', 'is-pile');
     this.root.classList.add('is-idle');
     for (const s of [this.attacker, this.defender]) {
       s.el.classList.remove('is-winner', 'is-loser');

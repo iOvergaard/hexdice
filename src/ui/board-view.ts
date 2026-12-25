@@ -303,10 +303,8 @@ export class BoardView {
 
   /** Where a territory's token sits vertically on screen, from 0 (top of the board) to 1 (bottom). */
   verticalPosition(territory: TerritoryId): number {
-    const token = this.nodes[territory]?.token.getBoundingClientRect();
-    const board = this.root.getBoundingClientRect();
-    if (!token || board.height === 0) return 0.5;
-    return (token.top + token.height / 2 - board.top) / board.height;
+    const at = this.tokenAt[territory];
+    return at && this.view.h > 0 ? (at.y - this.view.y) / this.view.h : 0.5;
   }
 
   /** The board half of an elimination: shockwave rings and flying dice in the loser's colour, and a short shake. */

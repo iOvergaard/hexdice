@@ -252,7 +252,7 @@ test('shows a your-turn cue', async ({ page }, info) => {
   await ready(page);
   await page.getByTestId('end-turn').click();
   await page.evaluate(() => window.__hexdice!.idle());
-  await expect(page.getByTestId('roll-message')).toContainText('Your turn');
+  await expect(page.getByTestId('roll-message')).toHaveText('Your turn');
   await shot(page, info, 'your-turn');
 });
 
